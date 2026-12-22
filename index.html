@@ -17,7 +17,7 @@ button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:v
 button.lnk{all:unset;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.lnk:hover,button.lnk:focus-visible{text-decoration:underline}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:8px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .scroll{overflow:auto;max-height:480px}table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-table.tb th{position:static;cursor:default;font-weight:500}table.tb td:first-child,table.tb th:first-child{text-align:left}table.tb tr.tt td{font-weight:600;border-top:2px solid var(--line)}th{position:sticky;top:0;background:var(--card);cursor:pointer;color:var(--mut)}td.t,th.t{text-align:left}[hidden]{display:none!important}
+#fe table{font-size:11.5px}#fe th,#fe td{padding:5px 6px}#fe td:first-child,#fe th:first-child{position:sticky;left:0;background:var(--card)}#fe td:nth-child(2),#fe th:nth-child(2){white-space:nowrap;text-align:left}#fe button.lnk{font-size:11.5px;white-space:nowrap}table.tb th{position:static;cursor:default;font-weight:500}table.tb td:first-child,table.tb th:first-child{text-align:left}table.tb tr.tt td{font-weight:600;border-top:2px solid var(--line)}th{position:sticky;top:0;background:var(--card);cursor:pointer;color:var(--mut)}td.t,th.t{text-align:left}[hidden]{display:none!important}
 .dbar{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--line)}.dbar i{flex:1;min-width:2px;background:var(--c3);border-radius:3px 3px 0 0}.dbar i:hover{background:var(--acc)}.ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}input[type=date]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
 body{-webkit-text-size-adjust:100%}.wk{display:flex;gap:6px;align-items:flex-end;height:190px;padding-top:18px}.wk div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px}
 .wk i{display:block;width:100%;background:var(--c3);border-radius:4px 4px 0 0;min-height:2px}.wk b{font-weight:500;font-size:9px;margin-bottom:2px;white-space:nowrap}.wk span{color:var(--mut);margin-top:4px}
@@ -46,9 +46,9 @@ body{-webkit-text-size-adjust:100%}.wk{display:flex;gap:6px;align-items:flex-end
 <div class="card"><h2>Por razón social</h2><div id="br"></div><div class="mut">Toca un nombre para filtrar.</div></div>
 </div>
 <div id="t-cal" hidden>
-<div class="mut" style="margin:0 0 8px">Al elegir solo una fecha en "Guía despacho desde", se muestran los procesos que incluyen lotes de ese día.</div>
-<div class="f2"><label>Lote<select id="fl"></select></label><label>N° proceso<select id="fp"></select></label></div>
+<div class="f2" hidden><label>Lote<select id="fl"></select></label><label>N° proceso<select id="fp"></select></label></div>
 <div class="card"><h2 id="qt"></h2><div class="mut" id="qs"></div><div class="sb" id="sb"></div><div class="q" id="qk"></div><div class="mut" id="qd" style="margin-top:8px"></div></div>
+<div class="card" id="fecard" hidden><h2>Resultado por fecha de cosecha</h2><div class="scroll" style="max-height:none"><div id="fe"></div></div><div class="mut">% sobre los kilos recibidos de cada fecha. Toca una fecha para filtrar.</div></div>
 <div class="card" style="position:relative"><h2>Distribución de calibres (fruta embalada)</h2><div id="cb"></div><div id="pop2" hidden role="dialog"></div></div>
 <div class="card"><h2>Detalle de calibres por color (kg)</h2><div id="cc"></div></div>
 </div>
@@ -102,23 +102,19 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')closePop();if((e.key=
 
 const CAL=['L','XL','J','2J','3J','4J','5J','6J','JUP','2JUP'],BIGC=['2J','3J','4J','5J','6J','2JUP'];
 const p1=v=>(v*100).toFixed(1).replace('.',',')+'%';
-function drawCal(){const base=filt();
-let lotes=[...new Set((F.p?base.filter(x=>x[4]==F.p):base).map(x=>x[5]))].sort((a,b)=>a-b);if(F.l&&!lotes.includes(F.l))F.l='';
-let procs=[...new Set((F.l?base.filter(x=>x[5]==F.l):base).map(x=>x[4]))].sort();if(F.p&&!procs.includes(F.p))F.p='';
-lotes=[...new Set((F.p?base.filter(x=>x[4]==F.p):base).map(x=>x[5]))].sort((a,b)=>a-b);
-const vp=new Map(base.map(x=>[x[4],x[3]]));
-$('fl').innerHTML='<option value="">Todos</option>'+lotes.map(x=>`<option>${esc(x)}</option>`).join('');$('fl').value=F.l;
-$('fp').innerHTML='<option value="">Todos</option>'+procs.map(x=>`<option value="${esc(x)}">${esc(x)} · ${esc(vp.get(x))}</option>`).join('');$('fp').value=F.p;
-const sel=base.filter(x=>(!F.l||x[5]==F.l)&&(!F.p||x[4]==F.p)),ps=[...new Set(sel.map(x=>x[4]))];
-if(!ps.length){$('qt').textContent='Sin procesos para este filtro';$('qs').textContent='Hay recepciones que aún no tienen proceso.';$('sb').innerHTML='';$('qk').innerHTML='';$('qd').textContent='';$('cb').innerHTML='';$('cc').innerHTML='';return}
-const A=[0,0,0,0,0],cal={};for(const p of ps){const q=CP[p];for(let i=0;i<5;i++)A[i]+=q[6][i];for(const k in q[5])cal[k]=(cal[k]||0)+q[5][k]}
-CC={};for(const p of ps){for(const k in CP[p][7]){const a=CC[k]=CC[k]||[0,0,0];for(let i=0;i<3;i++)a[i]+=CP[p][7][k][i]}}
-CV={};for(const p of ps){const v=vp.get(p)||'';for(const k in CP[p][5]){(CV[k]=CV[k]||{})[v]=(CV[k][v]||0)+CP[p][5][k]}}
-const ING=ps.reduce((a,p)=>a+CP[p][0],0),T=ING;A.push(ING-A.reduce((a,b)=>a+b,0));
-const nl=new Set(sel.map(x=>x[5])).size;
-if(ps.length==1){const x=sel[0];$('qt').textContent='Proceso '+ps[0];$('qs').textContent=[x[3],x[1],'CSG '+x[2],nl+(nl==1?' lote':' lotes')].join(' · ')}
-else{$('qt').textContent=ps.length+' procesos (según filtros)';$('qs').textContent=nl+' lotes'}
-$('qs').textContent+=' · '+kg(T)+' kg ingresados';
+function drawCal(){const base=filt().filter(x=>CP[x[4]]&&CP[x[4]][0]>0);$('fecard').hidden=!F.r;F.l='';F.p='';
+const A=[0,0,0,0,0],cal={},FE=new Map();CC={};CV={};let ING=0;const PS=new Set(),LS=new Set();
+for(const x of base){const q=CP[x[4]],w=x[6]/q[0];PS.add(x[4]);LS.add(x[5]);ING+=x[6];
+const fk=x[0]+'|'+x[3];let e=FE.get(fk);if(!e)FE.set(fk,e={d:x[0],v:x[3],ing:0,a:[0,0,0,0,0]});e.ing+=x[6];
+for(let i=0;i<5;i++){A[i]+=w*q[6][i];e.a[i]+=w*q[6][i]}
+for(const k in q[5]){const v=w*q[5][k];cal[k]=(cal[k]||0)+v;(CV[k]=CV[k]||{})[x[3]]=(CV[k][x[3]]||0)+v}
+for(const k in q[7]){const a=CC[k]=CC[k]||[0,0,0];for(let i=0;i<3;i++)a[i]+=w*q[7][k][i]}}
+if(!base.length){$('qt').textContent='Sin procesos para este filtro';$('qs').textContent='Hay recepciones que aún no tienen proceso.';$('sb').innerHTML='';$('qk').innerHTML='';$('qd').textContent='';$('cb').innerHTML='';$('cc').innerHTML='';$('fe').innerHTML='';return}
+const T=ING;A.push(ING-A.reduce((a,b)=>a+b,0));
+$('qt').textContent=F.d?(F.h?fm(F.d)+' → '+fm(F.h):fm(F.d)):'Toda la temporada';
+$('qs').textContent=PS.size+(PS.size==1?' proceso':' procesos')+' · '+LS.size+(LS.size==1?' lote':' lotes')+' · '+kg(T)+' kg ingresados';
+const pc=(v,t)=>t?p1(v/t):'—';
+$('fe').innerHTML='<table class="tb"><thead><tr><th>Fecha cosecha</th><th>Variedad</th><th>Recibidos kg</th><th>Cat 1</th><th>Cat 2</th><th>Comerc.</th><th>Precal.</th><th>Desecho</th><th>Merma</th></tr></thead><tbody>'+[...FE.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.v.localeCompare(b.v)).map(e=>{const d=e.d;const m=e.ing-e.a.reduce((a,b)=>a+b,0);return`<tr><td><button class="lnk" data-f="d" data-val="${d}">${fm(d)}</button></td><td style="text-align:left"><button class="lnk" data-f="v" data-val="${esc(e.v)}">${esc(e.v)}</button></td><td>${kg(e.ing)}</td>${[...e.a,m].map(v=>`<td>${pc(v,e.ing)}</td>`).join('')}</tr>`}).join('')+`<tr class="tt"><td>Total</td><td></td><td>${kg(T)}</td>${A.map(v=>`<td>${pc(v,T)}</td>`).join('')}</tr></tbody></table>`;
 const S=[['Cat 1',A[0],'--q1'],['Cat 2',A[1],'--q5'],['Comercial',A[2],'--q2'],['Precalibre',A[3],'--q4'],['Desecho',A[4],'--q3'],['Merma',A[5],'--q6']];
 $('sb').innerHTML=S.map(s=>`<i style="width:${s[1]/T*100}%;background:var(${s[2]})" title="${s[0]}: ${p1(s[1]/T)}"></i>`).join('');
 $('qk').innerHTML=S.map(s=>`<div style="--qc:var(${s[2]})"><div class="mut">${s[0]}</div><div class="kpi">${p1(s[1]/T)}</div><div class="mut">${kg(s[1])} kg</div></div>`).join('');$('qd').textContent='';
